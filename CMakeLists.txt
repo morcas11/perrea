@@ -28,12 +28,18 @@ juce_add_plugin(Perreo2KSynth
 
 juce_generate_juce_header(Perreo2KSynth)
 
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Source/PluginProcessor.h")
+    set(SRC_DIR "Source")
+else()
+    set(SRC_DIR ".")
+endif()
+
 target_sources(Perreo2KSynth PRIVATE
-    Source/Presets.h
-    Source/PluginProcessor.h
-    Source/PluginProcessor.cpp
-    Source/PluginEditor.h
-    Source/PluginEditor.cpp
+    ${SRC_DIR}/Presets.h
+    ${SRC_DIR}/PluginProcessor.h
+    ${SRC_DIR}/PluginProcessor.cpp
+    ${SRC_DIR}/PluginEditor.h
+    ${SRC_DIR}/PluginEditor.cpp
 )
 
 target_compile_definitions(Perreo2KSynth PUBLIC
@@ -47,7 +53,6 @@ target_link_libraries(Perreo2KSynth
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC
-        juce::juce_recommended_config_flags
-        juce::juce_recommended_lto_flags
+juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags
 )
