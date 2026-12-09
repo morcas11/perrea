@@ -1,0 +1,23 @@
+name: Build Windows VST3
+
+on:
+  push:
+    branches: [ main, master ]
+  jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -B build -A x64
+
+      - name: Build VST3 (Release)
+        run: cmake --build build --config Release --parallel
+
+      - name: Upload VST3 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Perreo2KSynth-Windows-VST3
+          path: build/Perreo2KSynth_artefacts/Release/VST3/Perreo 2K Synth.vst3
