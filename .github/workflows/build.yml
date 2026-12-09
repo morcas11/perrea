@@ -2,8 +2,12 @@ name: Build Windows VST3
 
 on:
   push:
-    branches: [ main, master ]
-  jobs:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
   build:
     runs-on: windows-latest
     steps:
@@ -20,4 +24,4 @@ on:
         uses: actions/upload-artifact@v4
         with:
           name: Perreo2KSynth-Windows-VST3
-          path: build/Perreo2KSynth_artefacts/Release/VST3/Perreo 2K Synth.vst3
+          path: build/Perreo2KSynth_artefacts/Release/VST3
