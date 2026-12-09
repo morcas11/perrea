@@ -1,6 +1,8 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace
 {
@@ -36,8 +38,7 @@ inline float nextPulse(float& phase, float freq, float sr, float pw)
     const float dt = freq / sr;
     phase += dt;
     if (phase >= 1.0f) phase -= 1.0f;
-    float y = (phase < pw) ? 1.0f : -1.0f;
-    y += polyBlep(phase, dt);
+    float y = (phase < pw) ? 1.0y += polyBlep(phase, dt);
     float p2 = phase + (1.0f - pw);
     if (p2 >= 1.0f) p2 -= 1.0f;
     y -= polyBlep(p2, dt);
@@ -71,60 +72,58 @@ Perreo2KSynthAudioProcessor::Perreo2KSynthAudioProcessor()
     monoStack.reserve(16);
 }
 
-juce::AudioProcessorValueTreeState::ParameterLayout Perreo2KSynthAudioProcessor::createParameterLayout()
-{
-    std::vector<std::unique_ptr<juce::RangedAudioParameter>> params;
+juce::AudioProcessorValueTreeState::ParameterLayout Perreo2KSynth{
+    juce::AudioProcessorValueTreeState::ParameterLayout layout;
 
-    params.push_back(std::make_unique<juce::AudioParameterChoice>(
+    layout.add(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID { "engine", 1 }, "Engine",
         juce::StringArray { "Supersaw", "Pluck", "Brass Stab", "FM Bell", "Perreo Bass", "Strings", "Whistle", "Organ", "Hybrid Pad", "Bi-Timbral" }, 0));
 
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID { "volume", 1 }, "Volume", juce::NormalisableRange<float>(-60.f, 12.f, 0.1f), -6.f));
 
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID { "cutoff", 1 }, "Cutoff", juce::NormalisableRange<float>(20.f, 20000.f, 1.f, 0.25f), 9500.f));
 
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID { "resonance", 1 }, "Resonance", juce::NormalisableRange<float>(0.f, 100.f, 0.1f), 20.f));
 
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
-        juce::ParameterID { "filterEnv", 1 }, "FilterEnv", juce::NormalisableRange<float>(0.f, 100.f, 0.1f), 45.f));
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+        { "filterEnv", 1 }, "FilterEnv", juce::NormalisableRange<float>(0.f, 100.f, 0.1f), 45.f));
 
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
-{ "detune", 1 }, "Detune", juce::NormalisableRange<float>(0.f, 100.f, 0.1f), 38.f));
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID { "detune", 1 }, "Detune", juce::NormalisableRange<float>(0.f, 100.f, 0.1f), 38.f));
 
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID { "punch", 1 }, "Punch", juce::NormalisableRange<float>(0.f, 100.f, 0.1f), 20.f));
 
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID { "drive", 1 }, "Drive", juce::NormalisableRange<float>(0.f, 100.f, 0.1f), 15.f));
 
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID { "attack", 1 }, "Attack", juce::NormalisableRange<float>(0.f, 2000.f, 1.f, 0.4f), 5.f));
 
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID { "decay", 1 }, "Decay", juce::NormalisableRange<float>(10.f, 3000.f, 1.f, 0.4f), 320.f));
 
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID { "sustain", 1 }, "Sustain", juce::NormalisableRange<float>(0.f, 100.f, 0.1f), 70.f));
 
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID { "release", 1 }, "Release", juce::NormalisableRange<float>(10.f, 4000.f, 1.f, 0.4f), 250.f));
 
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID { "delay", 1 }, "Delay", juce::NormalisableRange<float>(0.f, 100.f, 0.1f), 20.f));
 
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
-        juce::ParameterID { "reverb", 1 }, "Reverb", juce::NormalisableRange<float>(0.f, 100.f, 0.1f), 25.f));
+    layout.add(juce::ParameterID { "reverb", 1 }, "Reverb", juce::NormalisableRange<float>(0.f, 100.f, 0.1f), 25.f));
 
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID { "glide", 1 }, "Glide", juce::NormalisableRange<float>(0.f, 400.f, 1.f, 0.5f), 0.f));
 
-    params.push_back(std::make_unique<juce::AudioParameterBool>(
+    layout.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { "mono", 1 }, "Mono", false));
 
-    return { params.begin(), params.end() };
+    return layout;
 }
 
 void Perreo2KSynthAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
@@ -132,8 +131,7 @@ void Perreo2KSynthAudioProcessor::prepareToPlay(double sampleRate, int samplesPe
     currentSampleRate = sampleRate;
     juce::dsp::ProcessSpec monoSpec { sampleRate, static_cast<juce::uint32>(samplesPerBlock), 1 };
 
-    for (auto& v : voices)
-    {
+    for (auto&{
         v.active = false;
         v.midiNote = -1;
         v.ampEnv.setSampleRate(sampleRate);
@@ -178,8 +176,8 @@ void Perreo2KSynthAudioProcessor::handleNoteOn(int note, int vel, bool isMono)
     {
         for (int i = 1; i < kNumVoices; ++i)
         {
-            voices[i].active = false;
-            voices[i].ampEnv.reset();
+            voices[static_cast<size_t>(i)].active = false;
+            voices[static_cast<size_t>(i)].ampEnv.reset();
         }
         if (monoStack.size() < 16)
             monoStack.push_back({ note, vel });
@@ -206,20 +204,21 @@ void Perreo2KSynthAudioProcessor::handleNoteOn(int note, int vel, bool isMono)
 
     for (int i = 0; i < kNumVoices; ++i)
     {
-        if (!voices[i].active)
+        auto& candidate = voices[static_cast<size_t>(i)];
+        if (!candidate.active)
         {
             chosen = i;
             break;
         }
-        if (voices[i].age < oldestAge)
+        if (candidate.age < oldestAge)
         {
-            oldestAge = voices[i].age;
+            oldestAge = candidate.age;
             oldestIdx = i;
         }
     }
     if (chosen < 0) chosen = oldestIdx;
 
-    auto& v = voices[chosen];
+    auto& v = voices[static_cast<size_t>(chosen)];
     v.active = true;
     v.midiNote = note;
     v.age = ++noteCounter;
@@ -266,7 +265,10 @@ void Perreo2KSynthAudioProcessor::handleNoteOff(int note, bool isMono)
     }
 }
 
-void Perreo2KSynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,midiMessages)buffer.clear();
+void Perreo2KSynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
+{
+    juce::ScopedNoDenormals noDenormals;
+    buffer.clear();
 
     const int numSamples = buffer.getNumSamples();
     const float sr = static_cast<float>(currentSampleRate);
@@ -289,10 +291,8 @@ void Perreo2KSynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     const bool isMono = apvts.getRawParameterValue("mono")->load() >= 0.5f;
 
     juce::ADSR::Parameters ampParams { attackS, decayS, sustain, releaseS };
-    juce::fltParams { 0.001f, juce::jlimit(0.02f, 1.8f, decayS * 0.72f), sustain * 0.35f, releaseS };
-    juce::ADSR::Parameters pitchParams { 0.0f, engine == 4 ? 0.075f : 0.028f, 0.0f, 0.02f };
-
-    for (auto& v : voices)
+    juce::ADSR::Parameters fltParams { 0.001f, juce::jlimit(0.02f, 1.8f, decayS * 0.72f), sustain * 0.35f, releaseS };
+    juce::pitchParams { 0.0f, engine == 4 ? 0.0750.0f, 0.02f };    for (auto& v : voices)
     {
         v.ampEnv.setParameters(ampParams);
         v.fltEnv.setParameters(fltParams);
@@ -334,7 +334,7 @@ void Perreo2KSynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
 
         for (int vIdx = 0; vIdx < limit; ++vIdx)
         {
-            auto& v = voices[vIdx];
+            auto& v = voices[static_cast<size_t>(vIdx)];
             if (!v.active) continue;
 
             const float amp = v.ampEnv.getNextSample();
@@ -369,7 +369,7 @@ void Perreo2KSynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
 
             switch (engine)
             {
-                case 0: // Supersaw
+                case 0:
                 {
                     const float s1 = nextSaw(v.sawPhase[0], freq * (1.0f - detuneRatio), sr);
                     const float s2 = nextSaw(v.sawPhase[1], freq * (1.0f - detuneRatio * 0.35f), sr);
@@ -380,7 +380,7 @@ void Perreo2KSynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                     sigR = (s4 * 0.45f + s3 * 0.35f + s2 * 0.15f + s1 * 0.08f + sub) * 0.65f;
                     break;
                 }
-                case 1: // Pluck
+                case 1:
                 {
                     const float s1 = nextSaw(v.sawPhase[0], freq * (1.0f - detuneRatio * 0.5f), sr);
                     const float s2 = nextSaw(v.sawPhase[1], freq * (1.0f + detuneRatio * 0.5f), sr);
@@ -389,7 +389,7 @@ void Perreo2KSynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                     sigR = (s2 * 0.65f + s1 * 0.25f + sq) * 0.60f;
                     break;
                 }
-                case 2: // Brass Stab
+                case 2:
                 {
                     const float s1 = nextSaw(v.sawPhase[0], freq * (1.0f - detuneRatio * 0.7f), sr);
                     const float s2 = nextSaw(v.sawPhase[1], freq, sr);
@@ -399,7 +399,7 @@ void Perreo2KSynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                     sigR = (s3 * 0.50f + s2 * 0.35f + s1 * 0.20f + subSq) * 0.62f;
                     break;
                 }
-                case 3: // FM Bell
+                case 3:
                 {
                     v.fmModPhase += (freq * 2.0f) / sr;
                     if (v.fmModPhase >= 1.0f) v.fmModPhase -= 1.0f;
@@ -413,7 +413,7 @@ void Perreo2KSynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                     sigR = std::sin((v.fmCarPhase + 0.004f * detuneNorm) * kTwoPi + modSig * 0.96f) * 0.75f;
                     break;
                 }
-                case 4: // Perreo Bass
+                case 4:
                 {
                     const float sub = nextSine(v.subPhase, freq, sr) * 0.75f;
                     const float tri = nextTri(v.triPhase, freq, sr) * 0.45f;
@@ -423,7 +423,7 @@ void Perreo2KSynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                     sigR = sub + tri + mR;
                     break;
                 }
-                case 5: // Strings
+                case 5:
                 {
                     v.vibPhase += 2.2f / sr;
                     if (v.vibPhase >= 1.0f) v.vibPhase -= 1.0f;
@@ -436,17 +436,17 @@ void Perreo2KSynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                     sigR = (s4 * 0.45f + s3 * 0.35f + s2 * 0.20f) * 0.58f;
                     break;
                 }
-                case 6: // Whistle
+                case 6:
                 {
                     v.vibPhase += 5.5f / sr;
                     if (v.vibPhase >= 1.0f) v.vibPhase -= 1.0f;
-                    const float vf = freq * (1.0f +* kTwoPi) * (0.005f + detuneNorm * 0.007f));
+                    const float vf = freq * (1.0f + std::sin(v.vibPhase * kTwoPi) * (0.005f + detuneNorm * 0.007f));
                     const float s = nextSine(v.subPhase, vf, sr) * 0.72f + nextTri(v.triPhase, vf, sr) * 0.28f;
                     sigL = s * 0.85f;
                     sigR = s * 0.85f;
                     break;
                 }
-                case 7: // Organ
+                case 7:
                 {
                     const float h1 = nextSine(v.orgPhase[0], freq, sr) * 0.55f;
                     const float h2 = nextSine(v.orgPhase[1], freq * 2.0f, sr) * 0.38f;
@@ -456,7 +456,7 @@ void Perreo2KSynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                     sigR = (h1 + h2 + h3 * 0.9f + h4 * 1.1f) * 0.65f;
                     break;
                 }
-                case 8: // Hybrid Pad
+                case 8:
                 {
                     v.vibPhase += 0.45f / sr;
                     if (v.vibPhase >= 1.0f) v.vibPhase -= 1.0f;
@@ -474,7 +474,7 @@ void Perreo2KSynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                     sigR = (digR * 0.52f + (sR * 0.42f + sub) * 0.58f) * 0.68f;
                     break;
                 }
-                default: // 9: Bi-Timbral
+                default:
                 {
                     v.vibPhase += 1.6f / sr;
                     if (v.vibPhase >= 1.0f) v.vibPhase -= 1.0f;
